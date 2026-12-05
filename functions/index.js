@@ -70,7 +70,7 @@ exports.findDeals = onCall(
     });
 
     const prompt = [
-      `A family member is buying a gift for a kid in the US. The kid's wishlist says: "${item.name}".`,
+      `A family member is buying a gift for a kid in the US. The kid's wishlist says: "${item.name}".` + (item.note ? ` Details from the kid: "${String(item.note).slice(0, 200)}".` : ''),
       item.url ? `The kid linked this page: ${item.url}` : '',
       item.tier ? `Rough budget: ${TIERS[item.tier]}.` : '',
       'Search the web and find the two or three best places to buy it right now: well-reviewed versions,',

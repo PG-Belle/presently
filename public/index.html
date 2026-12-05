@@ -162,6 +162,12 @@ svg{display:block}
 .fact svg{flex:0 0 16px;width:16px;height:16px;margin-top:2px}
 .fact small{display:block;font-weight:600;opacity:.7;font-size:11.5px;margin-left:auto;padding-left:8px;white-space:nowrap;align-self:center}
 .links{display:flex;flex-wrap:wrap;gap:6px}
+.wsh .wl2{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.wsh .wi{border:var(--bd);border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.wsh .wi.mine{border-color:var(--green)}.wsh .wi.taken{opacity:.6}
+.wsh .wn b{display:block}.wsh .wn small{display:flex;flex-wrap:wrap;gap:8px;color:var(--soft);font-size:13px;font-weight:600}.wsh .wn a{color:var(--sky)}.wsh .wn .ok{color:var(--green)}.wsh .wn .dt{color:var(--ink);font-weight:500;font-size:14px}
+.wsh .wa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wsh .wa .btn2{min-height:40px;padding:0 14px;font-size:14px}.wsh .wa .btn2.go{background:var(--green)}
+.wsh h3{font:15px 'Rammetto One',sans-serif;text-transform:uppercase;color:var(--yellow);margin:6px 0 0}
 .links a{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:99px;background:var(--blue);color:var(--blk);font-weight:700;font-size:13px;text-decoration:none}
 .links svg{width:14px;height:14px}
 .notes{margin:0;font-size:14px;color:var(--soft);font-style:italic;line-height:1.4}
@@ -490,7 +496,7 @@ function card(p){const Y=state.year,a=ageOf(p),f=facts(p),fi=(factIdx[p.id]||0)%
  <div class="meta"><span class="pill" style="--t:${gColor(p.group)}">${esc(gLabel(p.group))}</span>${(p.also||[]).filter(id=>id!==p.group&&groups().some(g=>g.id===id)).map(id=>`<span class="pill" style="--t:${gColor(id)}">${esc(gLabel(id))}</span>`).join('')}${a!==null?`<span>Age ${a}</span>`:''}${b?`<span>${I.cake} ${fmtShort(b)}</span>`:''}${parseD(p.started)?`<span>${I.work} ${tenureTxt(parseD(p.started))}</span>`:''}${p.sample?'<span class="pill smp">Sample</span>':''}</div></div>
  <button class="ib" data-act="edit" data-p="${p.id}" aria-label="Edit ${esc(p.name)}">${I.pencil}</button>${state.layout==='list'?`<button class="ib" data-act="lopen" data-p="${p.id}" aria-label="Collapse ${esc(p.name)}">${I.x}</button>`:''}</header>
  ${f.length?`<button class="fact" data-act="fact" data-p="${p.id}">${I.spark}<span>${esc(f[fi])}</span>${f.length>1?'<small>tap for more</small>':''}</button>`:''}
- ${(p.links||[]).length||p.wish?`<div class="links">${p.wish?`<a class="wish" href="/list.html?f=${esc(p.wish.f)}" target="_blank" rel="noopener">${I.gift2} Wishlist</a>`:''}${(p.links||[]).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${I.link} ${esc(linkLabel(l.url))} list</a>`).join('')}</div>`:''}
+ ${(p.links||[]).length||p.wish?`<div class="links">${p.wish?`<a class="wish" href="/list.html?f=${esc(p.wish.f)}" target="_blank" rel="noopener" data-act="wview" data-p="${p.id}">${I.gift2} Wishlist</a>`:''}${(p.links||[]).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${I.link} ${esc(linkLabel(l.url))} list</a>`).join('')}</div>`:''}
  ${p.notes?`<p class="notes">${esc(p.notes)}</p>`:''}
  ${gy.length?`<ul class="gl">${gy.map(g=>giftRow(p,g)).join('')}</ul>`:''}
  ${state.adding===p.id?`<form class="addg" data-p="${p.id}"><input name="n" placeholder="Gift idea or paste a link" aria-label="New gift for ${esc(p.name)}" autocomplete="off"><input name="pr" inputmode="decimal" placeholder="$ price" aria-label="Price"><button class="add" aria-label="Add gift">${I.plus}</button><button type="button" class="gotq ${state.addGot?'on':''}" data-act="gotq" aria-pressed="${!!state.addGot}"><span>${I.check}</span>Already got it</button></form>`:''}
@@ -608,7 +614,7 @@ function render(){renderVt();renderHd();renderSum();renderBd();renderChips();ren
 
 // ---------- modals ----------
 function openModal(html){$('#modal').innerHTML=`<div class="ov">${html}</div>`;const f=$('#modal input:not([type=file]):not([type=checkbox])');if(f&&!f.value)setTimeout(()=>f.focus(),30)}
-function closeModal(){$('#modal').innerHTML='';draft=null;tagD=null}
+function closeModal(){closeWish();$('#modal').innerHTML='';draft=null;tagD=null}
 function editorHtml(){const p=draft,isNew=!state.people[p.id],cur=p.icon||DEFICON[p.group];const a=ageOf(p);
  const av=p.photo?`<img src="${esc(p.photo)}" alt="">`:icon(cur);
  return `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sh"><h2 id="mt">${isNew?'Add someone':'Edit '+esc(p.name)}</h2><button class="ib" data-act="close" aria-label="Close">${I.x}</button></div>
@@ -644,6 +650,46 @@ async function makeWish(){if(!fsdb||!auth||!auth.currentUser||!draft)return;cons
   const w=s?{k,f,s}:{k,f};const p=state.people[id];if(p){p.wish=w;put(id,p)}if(draft&&draft.id===id){draft.wish=w;reEditor()}toast('Wishlist made. Copy the links to share')}
  catch(e){toast('Couldn’t make the wishlist. Try again')}
  state.wmaking=false;if(draft&&draft.id===id)reEditor()}
+// In-app view of a kid's wishlist: claim and mark got here instead of the family page. Claims and "got" also land on the person's card.
+const WSTARS=['☆','⭐️','🌟'];let wv=null;
+const myName=()=>{try{return localStorage.getItem('presently.me')||''}catch(e){return ''}};
+const cardGift=(p,i)=>(p.gifts||[]).find(g=>g.wid===i.id||(i.url&&g.url===i.url&&g.year===THISYEAR));
+function openWish(pid){const p=state.people[pid];if(!p||!p.wish)return;closeModal();wv={pid,w:null,f:null,un:[]};
+ wv.un.push(fsdb.doc('wishlists/'+p.wish.k).onSnapshot(s=>{if(!wv)return;wv.w=s.data()||{items:[]};reWish()},()=>toast('Couldn’t open the wishlist')));
+ wv.un.push(fsdb.doc('families/'+p.wish.f).onSnapshot(s=>{if(!wv)return;wv.f=s.data()||{claims:{}};reWish()},()=>{}));
+ openModal(wishHtml())}
+function closeWish(){if(wv){wv.un.forEach(u=>u());wv=null}}
+function reWish(){const sh=$('#modal .wsh');if(!sh)return;const y=sh.scrollTop,me=$('#wme'),mv=me&&me.value,foc=document.activeElement===me;$('#modal .ov').innerHTML=wishHtml();
+ const n=$('#modal .wsh');n.scrollTop=y;if(mv!=null&&$('#wme')){$('#wme').value=mv;if(foc)$('#wme').focus()}}
+function wishHtml(){const p=state.people[wv.pid],kid=firstName(p.name),me=myName();
+ const head=`<div class="sheet wsh" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sh"><h2 id="mt">${esc(kid)}’s wishlist</h2><button class="ib" data-act="close" aria-label="Close">${I.x}</button></div>`;
+ if(!wv.w||!wv.f)return head+'<p class="hint">Loading…</p></div>';
+ const cl=wv.f.claims||{},items=wv.w.items||[],open=items.filter(i=>!i.gotYear).sort((a,b)=>(b.star||0)-(a.star||0)),got=items.filter(i=>i.gotYear).sort((a,b)=>b.gotYear-a.gotYear);
+ const info=i=>`${i.note?`<small class="dt">${esc(i.note)}</small>`:''}<small>${i.star?`<span>${WSTARS[i.star]}</span>`:''}${i.tier?`<span>${'$'.repeat(i.tier)}</span>`:''}${i.url?`<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(linkLabel(i.url))}</a>`:''}${i.by?`<span>added by ${esc(i.by)}</span>`:''}</small>`;
+ const row=i=>{const c=cl[i.id],mine=c&&me&&c.by===me,g=cardGift(p,i);
+  return `<li class="wi ${c?(mine?'mine':'taken'):''}"><div class="wn"><b>${esc(i.name)}</b>${info(i)}${c?`<small class="${mine?'ok':''}">${mine?'You’re getting this':esc(c.by)+' is getting this'}${mine&&g?' · on '+esc(kid)+'’s card':''}</small>`:''}</div>
+   ${c&&!mine?'':`<div class="wa">${c?'':`<button type="button" class="btn2" data-act="wclaim" data-v="${esc(i.id)}">I’m getting this</button>`}<button type="button" class="btn2 go" data-act="wgot" data-v="${esc(i.id)}">${I.check} Got it</button>${mine?`${g?'':`<button type="button" class="lnk" data-act="wcard" data-v="${esc(i.id)}">Add to card</button>`}<button type="button" class="lnk" data-act="wun" data-v="${esc(i.id)}">Undo</button>`:''}</div>`}</li>`};
+ return head+`<label class="f"><span>Your name on claims</span><input id="wme" value="${esc(me)}" placeholder="Auntie Belle" maxlength="40" autocomplete="name"></label>
+  <p class="hint">“I’m getting this” and “Got it” save to ${esc(kid)}’s list and add the gift to their card here. ${esc(kid)} never sees claims.</p>
+  ${open.length?`<ul class="wl2">${open.map(row).join('')}</ul>`:'<p class="hint">Nothing open on the list right now.</p>'}
+  ${got.length?`<h3>Already got</h3><ul class="wl2">${got.map(i=>{const g=cardGift(p,i);return `<li class="wi"><div class="wn"><b>${esc(i.name)}</b>${info(i)}<small>${i.gotYear}${cl[i.id]?' · '+esc(cl[i.id].by):''}</small></div>${g?'':`<div class="wa"><button type="button" class="lnk" data-act="wcard" data-v="${esc(i.id)}">Add to card</button></div>`}</li>`}).join('')}</ul>`:''}
+  <div><a class="lnk" href="/list.html?f=${esc(p.wish.f)}" target="_blank" rel="noopener">Open family view</a></div></div>`}
+function toCard(pid,i,got){const p=state.people[pid];if(!p)return;p.gifts=p.gifts||[];let g=cardGift(p,i);
+ if(!g){g={id:'g'+uid(),name:i.name,price:'',url:i.url||'',got:false,year:THISYEAR,occasion:'holiday'};p.gifts.push(g)}
+ g.wid=i.id;const was=isDone(p,state.year);if(got)g.got=true;if(!was&&isDone(p,state.year))state.pop=p.id;put(pid,p);render()}
+function offCard(pid,i){const p=state.people[pid],g=p&&cardGift(p,i);if(!g||g.got)return;p.gifts=p.gifts.filter(x=>x!==g);put(pid,p);render()}
+async function wishAct(a,id){if(!wv||!wv.w)return;const p=state.people[wv.pid],i=(wv.w.items||[]).find(x=>x.id===id);if(!p||!i)return;
+ const me=myName(),fref=fsdb.doc('families/'+p.wish.f),c=(wv.f.claims||{})[id];
+ const claim=v=>fref.update({['claims.'+id]:v===null?firebase.firestore.FieldValue.delete():v,updated:Date.now()});
+ const given=y=>fsdb.runTransaction(async t=>{const r=fsdb.doc('wishlists/'+p.wish.k),s=await t.get(r);const items=(s.data().items||[]).map(x=>x.id===id?Object.assign({},x,{gotYear:y}):x);if(!y)items.forEach(x=>{if(x.id===id)delete x.gotYear});t.update(r,{items,updated:Date.now()})});
+ if((a==='wclaim'||a==='wgot')&&!me&&!c){const n=$('#wme');if(n)n.focus();toast('Add your name first');return}
+ try{
+  if(a==='wclaim'){await claim({by:me,at:Date.now()});toCard(p.id,i,false);toast(`Added to ${firstName(p.name)}’s card`)}
+  else if(a==='wgot'){const g0=cardGift(p,i),had=!!g0,wasGot=!!(g0&&g0.got);if(!c)await claim({by:me,at:Date.now()});await given(THISYEAR);toCard(p.id,i,true);
+   toast('Got it! Marked on the list and the card',()=>{given(null).then(()=>{if(!c)claim(null)});const g=cardGift(p,i);if(g&&!wasGot){if(had)g.got=false;else p.gifts=p.gifts.filter(x=>x!==g);put(p.id,p);render()}})}
+  else if(a==='wun'){await claim(null);offCard(p.id,i);toast('Unclaimed')}
+  else if(a==='wcard'){toCard(p.id,i,!!i.gotYear);toast(`Added to ${firstName(p.name)}’s card`)}
+ }catch(e){toast('That didn’t save. Try again')}}
 function syncDraft(){if(!draft)return;const v=id=>{const e=$('#'+id);return e?e.value:''};
  draft.name=v('fn').trim();draft.birthday=v('fb')||(/^--/.test(draft.birthday||'')?draft.birthday:'');draft.started=v('fs');draft.notes=v('fno').trim();draft.budget=parseMoney(v('fbu'))||'';
  const fa=v('fa').trim();if(!draft.birthday&&fa!==''&&!isNaN(+fa)){draft.age=Math.max(0,Math.round(+fa));draft.ageYear=THISYEAR}else if(!draft.birthday&&fa===''){draft.age=null}
@@ -800,6 +846,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  switch(a){
  case 'add':openEditor(null);break;
  case 'edit':openEditor(pid);break;
+ case 'wview':if(fsdb){e.preventDefault();openWish(pid)}break;
+ case 'wclaim':case 'wgot':case 'wun':case 'wcard':wishAct(a,v);break;
  case 'view':state.view=v;state.adding=null;renderVt();renderChips();renderGrid();window.scrollTo({top:$('#vt').offsetTop-12,behavior:'smooth'});break;
  case 'wmake':makeWish();break;
  case 'wcopy':{const w=draft&&draft.wish;if(!w)break;const url=v==='k'?kidLink(w):location.origin+'/list.html?f='+w.f;const who=v==='k'?firstName(draft.name)+'’s link':'Family link';
@@ -869,7 +917,7 @@ document.addEventListener('change',async e=>{if(e.target.classList&&e.target.cla
  if(e.target.id==='ph'&&e.target.files[0]){try{const d=await readPhoto(e.target.files[0]);syncDraft();draft.photo=d;reEditor()}catch(err){toast('That photo couldn’t be read. Try a JPG or PNG')}}
  if(e.target.id==='fb'){const a=$('#fa');if(a){a.disabled=!!e.target.value;if(e.target.value){a.value='';const t=ageOf({birthday:e.target.value});a.placeholder=(t===null?'':t+' (from birthday)')}else a.placeholder='or just the age'}}});
 $('#modal').addEventListener('click',e=>{if(e.target.classList.contains('ov'))closeModal()});
-document.addEventListener('input',e=>{const id=e.target.id;if(id==='dpin'){dpPreview();return}if(tagD&&(id==='tto'||id==='tfrom'||id==='tgreet')){if(id==='tfrom')tagD.from=e.target.value;if(id==='tgreet')tagD.greet=e.target.value;clearTimeout(tagTimer);tagTimer=setTimeout(drawPreview,250)}});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='wme'){try{localStorage.setItem('presently.me',e.target.value.trim())}catch(x){}return}if(id==='dpin'){dpPreview();return}if(tagD&&(id==='tto'||id==='tfrom'||id==='tgreet')){if(id==='tfrom')tagD.from=e.target.value;if(id==='tgreet')tagD.greet=e.target.value;clearTimeout(tagTimer);tagTimer=setTimeout(drawPreview,250)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ng'){e.preventDefault();const g=$('[data-act=grpadd],[data-act=grpadd2]');if(g)g.click();return}if(e.key==='Escape'&&$('#modal').innerHTML)closeModal();if(e.key==='Enter'&&e.target.closest&&e.target.closest('.sheet')&&e.target.tagName==='INPUT'){e.preventDefault();const s=$('.sheet [data-act=psave],.sheet [data-act=gsave],.sheet [data-act=bsave],.sheet [data-act=ggsave],.sheet [data-act=bsaveppl]');if(s)s.click()}});
 $('#q').addEventListener('input',e=>{state.q=e.target.value.trim().toLowerCase();renderGrid()});
 
