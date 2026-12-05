@@ -154,7 +154,7 @@ function start(){const db=firebase.firestore();let wref=null,fref=null,wunsub=nu
   const claims=(st.fam&&st.fam.claims)||{},research=(st.fam&&st.fam.research)||{};
   // Family view: gifts someone else is getting go in a closed Already taken section with no names, so a kid who opens this link sees little.
   const others=i=>mode==='fam'&&claims[i.id]&&!(st.me&&claims[i.id].by===st.me),mineOpen=open.filter(i=>!others(i)),taken=open.filter(others);
-  const keep=document.activeElement&&document.activeElement.id,vals={ed:$('#ed')&&$('#ed').value,d:$('#d')&&$('#d').value,en:$('#en')&&$('#en').value,eu:$('#eu')&&$('#eu').value,n:$('#n')&&$('#n').value,u:$('#u')&&$('#u').value,me:$('#me')&&$('#me').value,amz:$('#amz')&&$('#amz').value};
+  const keep=document.activeElement&&document.activeElement.id,ef=$('.edf')&&$('.edf').dataset.id,vals={ed:$('#ed')&&$('#ed').value,d:$('#d')&&$('#d').value,en:$('#en')&&$('#en').value,eu:$('#eu')&&$('#eu').value,n:$('#n')&&$('#n').value,u:$('#u')&&$('#u').value,me:$('#me')&&$('#me').value,amz:$('#amz')&&$('#amz').value};
   const head=`<header class="hd"><div class="frame"><div class="badge">${mode==='kid'?'MY WISHLIST':'FAMILY VIEW'}</div><h1 class="wm">${esc(kid)}’s <span>Wishlist</span></h1>
    <p class="sub">${mode==='kid'?'Add what you’d love. Tap the star to show how much you want it. Change it anytime.':'Tap “I’m getting this” so nobody doubles up. Gifts someone else is getting move to Already taken.'}</p></div></header>`;
   const add=`<form class="box" id="addf" novalidate><h2>${mode==='kid'?'Add something':'Add a gift idea'}</h2>
@@ -194,7 +194,7 @@ function start(){const db=firebase.firestore();let wref=null,fref=null,wunsub=nu
    :w.amazon?`<div class="box share amz"><h2>${esc(kid)}’s Amazon wishlist</h2><p>${esc(kid)} also keeps a list on Amazon. Amazon tracks what’s bought there, not this page.</p><a class="pill go" href="${esc(w.amazon)}" target="_blank" rel="noopener">Open Amazon wishlist</a></div>`:'';
   const gotH=got.length?`<details class="box got"><summary>Already got (${got.length})</summary><ul style="list-style:none;margin:0;padding:0">${got.map(i=>`<li>${esc(i.name)} · ${i.gotYear}</li>`).join('')}</ul></details>`:'';
   $('#app').innerHTML=head+(mode==='kid'?add+list+amz+share+how:me+amz+list+takenH+add+how)+(mode==='fam'?gotH:'')+`<p class="foot">Made with Presently</p>`;
-  if(vals.en!=null&&$('#en'))$('#en').value=vals.en;if(vals.ed!=null&&$('#ed'))$('#ed').value=vals.ed;if(vals.d!=null&&$('#d'))$('#d').value=vals.d;if(vals.eu!=null&&$('#eu'))$('#eu').value=vals.eu;
+  if(ef&&ef===st.editing){if(vals.en!=null&&$('#en'))$('#en').value=vals.en;if(vals.ed!=null&&$('#ed'))$('#ed').value=vals.ed;if(vals.eu!=null&&$('#eu'))$('#eu').value=vals.eu}if(vals.d!=null&&$('#d'))$('#d').value=vals.d;
   if(vals.n!=null)$('#n').value=vals.n;if(vals.u!=null)$('#u').value=vals.u;if(vals.me!=null&&$('#me'))$('#me').value=vals.me;if(vals.amz!=null&&$('#amz'))$('#amz').value=vals.amz;
   if(keep&&$('#'+keep))$('#'+keep).focus();
   if(handed.u){const h=Object.assign({},handed);handed.u='';history.replaceState(null,'',short?location.pathname:location.pathname+'?'+KP);

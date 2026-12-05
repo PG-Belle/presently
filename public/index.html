@@ -681,15 +681,15 @@ function offCard(pid,i){const p=state.people[pid],g=p&&cardGift(p,i);if(!g||g.go
 async function wishAct(a,id){if(!wv||!wv.w)return;const p=state.people[wv.pid],i=(wv.w.items||[]).find(x=>x.id===id);if(!p||!i)return;
  const me=myName(),fref=fsdb.doc('families/'+p.wish.f),c=(wv.f.claims||{})[id];
  const claim=v=>fref.update({['claims.'+id]:v===null?firebase.firestore.FieldValue.delete():v,updated:Date.now()});
- const given=y=>fsdb.runTransaction(async t=>{const r=fsdb.doc('wishlists/'+p.wish.k),s=await t.get(r);const items=(s.data().items||[]).map(x=>x.id===id?Object.assign({},x,{gotYear:y}):x);if(!y)items.forEach(x=>{if(x.id===id)delete x.gotYear});t.update(r,{items,updated:Date.now()})});
+ const given=y=>fsdb.runTransaction(async t=>{const r=fsdb.doc('wishlists/'+p.wish.k),s=await t.get(r);const items=(s.data().items||[]).map(x=>x.id===id?Object.assign({},x,{gotYear:y}):x);if(!y)items.forEach(x=>{if(x.id===id)delete x.gotYear});t.update(r,{items,updated:Date.now()});return items}).then(items=>{if(wv&&wv.w)wv.w.items=items});
  if((a==='wclaim'||a==='wgot')&&!me&&!c){const n=$('#wme');if(n)n.focus();toast('Add your name first');return}
  try{
   if(a==='wclaim'){await claim({by:me,at:Date.now()});toCard(p.id,i,false);toast(`Added to ${firstName(p.name)}’s card`)}
   else if(a==='wgot'){const g0=cardGift(p,i),had=!!g0,wasGot=!!(g0&&g0.got);if(!c)await claim({by:me,at:Date.now()});await given(THISYEAR);toCard(p.id,i,true);
-   toast('Got it! Marked on the list and the card',()=>{given(null).then(()=>{if(!c)claim(null)});const g=cardGift(p,i);if(g&&!wasGot){if(had)g.got=false;else p.gifts=p.gifts.filter(x=>x!==g);put(p.id,p);render()}})}
+   toast('Got it! Marked on the list and the card',()=>{given(null).then(()=>{reWish();if(!c)claim(null)});const g=cardGift(p,i);if(g&&!wasGot){if(had)g.got=false;else p.gifts=p.gifts.filter(x=>x!==g);put(p.id,p);render();reWish()}})}
   else if(a==='wun'){await claim(null);offCard(p.id,i);toast('Unclaimed')}
   else if(a==='wcard'){toCard(p.id,i,!!i.gotYear);toast(`Added to ${firstName(p.name)}’s card`)}
- }catch(e){toast('That didn’t save. Try again')}}
+ }catch(e){toast('That didn’t save. Try again')}reWish()}
 function syncDraft(){if(!draft)return;const v=id=>{const e=$('#'+id);return e?e.value:''};
  draft.name=v('fn').trim();draft.birthday=v('fb')||(/^--/.test(draft.birthday||'')?draft.birthday:'');draft.started=v('fs');draft.notes=v('fno').trim();draft.budget=parseMoney(v('fbu'))||'';
  const fa=v('fa').trim();if(!draft.birthday&&fa!==''&&!isNaN(+fa)){draft.age=Math.max(0,Math.round(+fa));draft.ageYear=THISYEAR}else if(!draft.birthday&&fa===''){draft.age=null}
